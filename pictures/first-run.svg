@@ -1,39 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" width="880" height="520" role="img" aria-label="A terminal runs: trillion run add-up-a-table --example. It prints: shop-sales.csv: 10 rows. Sum of &quot;Amount&quot;: 2,140.15 In: 2,198.15. Out: -58.00. Largest: 1,137.40 (2026-03-12, Harbour Café) By month: 430.50 2026-01 605.75 2026-02 1,103.90 2026-03 By customer, largest first: 1,453.40 Harbour Café 452.75 Field, Rowe &amp; Daughters 234.00 Nadia Okafor 0.00 Tomas Lind Allowed: read shop-sales.csv, read its own files and the system&#x27;s programs. Refused: read your other files, change your files, use the network. On your own file: trillion run add-up-a-table YOUR-FILE.csv">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 436" width="880" height="436" role="img" aria-label="A terminal runs: trillion run check-before-you-share --example. It prints: 6 things to look at in 9 lines: line 4 email address n...@example.com line 4 phone number ends in 58 line 5 card number ends in 4242 line 6 bank account GB... ends in 5432 line 8 email address s...@example.com line 8 password or key after &quot;password&quot; This looks for emails, card numbers, bank accounts, phone numbers, passwords and keys. It can miss some, and it doesn&#x27;t look for names or street addresses. Allowed: read note-to-a-helper.txt, read its own files and the system&#x27;s programs. Refused: read your other files, change your files, use the network. On your own file: trillion run check-before-you-share YOUR-FILE.txt">
 <style>
 text { font: 14px ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; fill: #191919; white-space: pre }
 .l { animation: in .01s both }
 .w { font-weight: 600 }
-.k { animation: type 1.5s steps(37) 0.5s both }
-.c { fill: #FF1D1D; animation: move 1.5s steps(37) 0.5s both, out .01s 2.45s both }
-.t { stroke: #FF1D1D; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 42; animation: draw .6s 3.62s both }
+.k { animation: type 1.5s steps(45) 0.5s both }
+.c { fill: #FF1D1D; animation: move 1.5s steps(45) 0.5s both, out .01s 2.45s both }
+.t { stroke: #FF1D1D; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 42; animation: draw .6s 3.48s both }
 @keyframes in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes out { to { opacity: 0 } }
-@keyframes type { from { width: 0 } to { width: 313.9px } }
-@keyframes move { from { transform: translateX(0) } to { transform: translateX(311.9px) } }
+@keyframes type { from { width: 0 } to { width: 381.3px } }
+@keyframes move { from { transform: translateX(0) } to { transform: translateX(379.3px) } }
 @keyframes draw { from { stroke-dashoffset: 42 } to { stroke-dashoffset: 0 } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important } .c { opacity: 0 } }
 </style>
-<rect x=".5" y=".5" width="879" height="519" rx="12" fill="#FFFDF8" stroke="#D9D2C4"/>
+<rect x=".5" y=".5" width="879" height="435" rx="12" fill="#FFFDF8" stroke="#D9D2C4"/>
 <g fill="#D9D2C4"><circle cx="24" cy="22" r="5.5"/><circle cx="43" cy="22" r="5.5"/><circle cx="62" cy="22" r="5.5"/></g>
-<clipPath id="typed"><rect class="k" x="50.9" y="52" width="313.9" height="28"/></clipPath>
+<clipPath id="typed"><rect class="k" x="50.9" y="52" width="381.3" height="28"/></clipPath>
 <text x="34" y="70">$</text>
-<text x="50.9" y="70" clip-path="url(#typed)" textLength="311.9">trillion run add-up-a-table --example</text>
+<text x="50.9" y="70" clip-path="url(#typed)" textLength="379.3">trillion run check-before-you-share --example</text>
 <rect class="c" x="50.9" y="57" width="8" height="17"/>
-<text class="l" x="34" y="103" style="animation-delay:2.45s">shop-sales.csv: 10 rows.</text>
-<text class="l" x="34" y="124" style="animation-delay:2.49s">Sum of &quot;Amount&quot;: 2,140.15</text>
-<text class="l" x="34" y="145" style="animation-delay:2.52s">In: 2,198.15. Out: -58.00.</text>
-<text class="l" x="34" y="166" style="animation-delay:2.56s">Largest: 1,137.40 (2026-03-12, Harbour Café)</text>
-<text class="l" x="34" y="208" style="animation-delay:2.62s">By month:</text>
-<text class="l" x="34" y="229" style="animation-delay:2.66s">        430.50  2026-01</text>
-<text class="l" x="34" y="250" style="animation-delay:2.70s">        605.75  2026-02</text>
-<text class="l" x="34" y="271" style="animation-delay:2.73s">      1,103.90  2026-03</text>
-<text class="l" x="34" y="313" style="animation-delay:2.80s">By customer, largest first:</text>
-<text class="l" x="34" y="334" style="animation-delay:2.83s">      1,453.40  Harbour Café</text>
-<text class="l" x="34" y="355" style="animation-delay:2.87s">        452.75  Field, Rowe &amp; Daughters</text>
-<text class="l" x="34" y="376" style="animation-delay:2.91s">        234.00  Nadia Okafor</text>
-<text class="l" x="34" y="397" style="animation-delay:2.94s">          0.00  Tomas Lind</text>
-<text class="l w" x="34" y="439" style="animation-delay:3.51s">Allowed: read shop-sales.csv, read its own files and the system&#x27;s programs. Refused: read</text>
-<text class="l w" x="34" y="460" style="animation-delay:3.55s">your other files, change your files, use the network.</text>
-<text class="l" x="34" y="481" style="animation-delay:3.08s">On your own file:  trillion run add-up-a-table YOUR-FILE.csv</text>
-<line class="t" x1="19" y1="424" x2="19" y2="466"/>
+<text class="l" x="34" y="103" style="animation-delay:2.45s">6 things to look at in 9 lines:</text>
+<text class="l" x="34" y="145" style="animation-delay:2.52s">  line 4    email address    n...@example.com</text>
+<text class="l" x="34" y="166" style="animation-delay:2.56s">  line 4    phone number     ends in 58</text>
+<text class="l" x="34" y="187" style="animation-delay:2.59s">  line 5    card number      ends in 4242</text>
+<text class="l" x="34" y="208" style="animation-delay:2.62s">  line 6    bank account     GB... ends in 5432</text>
+<text class="l" x="34" y="229" style="animation-delay:2.66s">  line 8    email address    s...@example.com</text>
+<text class="l" x="34" y="250" style="animation-delay:2.70s">  line 8    password or key  after &quot;password&quot;</text>
+<text class="l" x="34" y="292" style="animation-delay:2.77s">This looks for emails, card numbers, bank accounts, phone numbers, passwords and keys.</text>
+<text class="l" x="34" y="313" style="animation-delay:2.80s">It can miss some, and it doesn&#x27;t look for names or street addresses.</text>
+<text class="l w" x="34" y="355" style="animation-delay:3.37s">Allowed: read note-to-a-helper.txt, read its own files and the system&#x27;s programs. Refused:</text>
+<text class="l w" x="34" y="376" style="animation-delay:3.41s">read your other files, change your files, use the network.</text>
+<text class="l" x="34" y="397" style="animation-delay:2.94s">On your own file:  trillion run check-before-you-share YOUR-FILE.txt</text>
+<line class="t" x1="19" y1="340" x2="19" y2="382"/>
 </svg>

@@ -12,6 +12,11 @@ file. Whoever uses it hands it the tools, the limits and the folders.
 | `native.rs` | Private messages between an app and the program it starts |
 | `refusal_cause` | Keeps the place and the first reason of every error |
 
+## Wide permissions
+
+On a Mac the library knows 29 wide permissions, such as the camera, your messages and watching the keyboard. They are for apps that ask a person
+first. The `trillion` command never gives one to a tool, and [a test](../../../hosts/trillion/tests/command.rs) tries all 29.
+
 ## Read-only copies of tools
 
 A copy has a record beside it: `{tool_id, source_commit, artefact_hash, store_path, read_only, pinned_by}`. A run takes hold of its copy before

@@ -1,13 +1,18 @@
 # Trillion
 
-Trillion finds and runs small tools on your own computer. Each tool can read the one file you give it and its own folder. It can't read
-your other files, change them or use the network.
+Trillion checks a text for emails, phone numbers, card numbers and passwords before you paste it into an AI or send it to somebody. It names the
+lines to look at again.
 
-It's a single program, free under Apache 2.0. There is no account, no key and no server.
+The check runs on your own computer, with no account. It can open the one file you give it, and your operating system refuses it your other files and
+the internet.
 
-![A terminal runs a tool on a table of shop sales. The tool prints the totals, and Trillion says what the tool was allowed to read and what was refused.](pictures/first-run.svg)
+Three more tools come with it, and each is held back the same way. One adds up the table you export from your bank. You can add your own.
+
+![A terminal checks a text of nine lines. It lists two email addresses, a phone number, a card number, a bank account and a password, each with its line and shown only in part.](pictures/first-run.svg)
 
 ## Install
+
+It works on a Mac, and on Linux with kernel 6.2 or newer (`uname -r` shows yours).
 
 ```sh
 curl -LsSf https://github.com/Trillion-X/trillion/releases/latest/download/trillion-installer.sh | sh
@@ -15,8 +20,9 @@ curl -LsSf https://github.com/Trillion-X/trillion/releases/latest/download/trill
 
 Then open a new terminal window, so that it finds `trillion`.
 
-It works on a Mac, and on Linux with kernel 6.2 or newer (`uname -r` shows yours). On older Linux the walls around a tool can't be built, so
-Trillion refuses to run it.
+You can [read the installer](https://github.com/Trillion-X/trillion/releases/latest/download/trillion-installer.sh) before you run it. It checks
+what it downloads, puts one program into `~/.trillion/bin` and adds that folder to your terminal's search path.
+[How to remove it](#remove-it).
 
 With Rust you can build it yourself:
 
@@ -26,36 +32,27 @@ cargo install --locked --git https://github.com/Trillion-X/trillion trillion
 
 ## Use it
 
-This adds up a table of shop sales that comes with the program:
-
-```sh
-trillion run add-up-a-table --example
-```
-
-You get what the picture shows. The last lines say what the tool was allowed to reach and what was refused. You get them after every run.
-
-Now try it on a table of your own. Your bank or shop calls the export CSV:
-
-```sh
-trillion run add-up-a-table ~/Downloads/statement.csv
-```
-
-The second one worth trying finds the private details in a text before you send it to a person or an AI:
+Try the check from the picture on the text that comes with it:
 
 ```sh
 trillion run check-before-you-share --example
 ```
 
-```
-6 things to look at in 9 lines:
+Then save an email, a chat or a log you want to share as a text file, and check that:
 
-  line 4    email address    n...@example.com
-  line 4    phone number     ends in 58
-  line 5    card number      ends in 4242
-  line 6    bank account     GB... ends in 5432
-  line 8    email address    s...@example.com
-  line 8    password or key  after "password"
+```sh
+trillion run check-before-you-share ~/Downloads/email.txt
 ```
+
+It knows the common shapes of private details and can miss some, so still read the text yourself. It doesn't look for names or street addresses.
+
+Most banks and shops let you download your payments as a CSV file. This adds one up by month and by customer:
+
+```sh
+trillion run add-up-a-table ~/Downloads/statement.csv
+```
+
+After every run, the last lines say what the tool was allowed to read and what was refused.
 
 Type `trillion` to see every tool and which are ready on your computer. `trillion find spreadsheet` finds one by what it does, and
 `trillion show` with a tool's name says what it takes and what it may reach.
@@ -64,10 +61,10 @@ Type `trillion` to see every tool and which are ready on your computer. `trillio
 
 | Tool | What it does | Needs |
 |---|---|---|
-| `add-up-a-table` | Adds up a table from a bank or a shop (CSV) | nothing |
 | `check-before-you-share` | Finds private details in a text | nothing |
+| `add-up-a-table` | Adds up a table from a bank or a shop (CSV) | nothing |
 | `tidy-a-list` | Sorts a list and takes out repeats | nothing |
-| `read-an-office-file` | Reads an Excel, Word or PowerPoint file | Python 3.8 |
+| `read-an-office-file` | Prints what is in an Excel, Word or PowerPoint file, as JSON | Python 3.8 or newer |
 
 ## Make your own
 
@@ -89,12 +86,15 @@ A tool is a folder with your code and a `card.json` that says what it does and h
 trillion run hello notes.txt --from hello
 ```
 
+`--from` names the folder the tool is in.
+
 [Everything a card can say](starters/README.md#make-your-own).
 
 ## What the walls stop
 
-The operating system holds the walls, so a tool can't talk its way out of them. A Mac uses `sandbox-exec` and Linux uses Landlock and seccomp.
-Before each run Trillion works out what the tool needs, and the system refuses the rest.
+Every tool the `trillion` command runs is behind walls, the ones that come with it and the ones you add. The operating system holds the walls, so
+nothing in a tool's code can switch them off. A Mac uses `sandbox-exec` and Linux uses Landlock and seccomp. Before each run Trillion works out what
+the tool needs, and the system refuses the rest. Where the system can't hold a tool back, as on Linux before 6.2, Trillion refuses to run it.
 
 They have limits:
 
@@ -126,15 +126,26 @@ assert_eq!(tools.run("echo", &json!({"message": "hello"}), &stop)?, json!({"mess
 
 A tool you register this way is ordinary code in your program and has no walls around it. `CommandTool` runs a separate program behind them.
 
-On a Mac the library also knows 29 wide permissions, such as the camera, your messages and watching the keyboard. They are for apps that ask a person
-first. The `trillion` command never gives one to a tool, and [a test](hosts/trillion/tests/command.rs) tries all 29.
-
 [The library's parts](crates/trillion-runtime/src/README.md).
 
 ## Help
 
 The most useful thing you can send is a tool that does one job people have every week.
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to build, test and send it.
+
+## Remove it
+
+Delete the program and its settings:
+
+```sh
+rm -rf ~/.trillion/bin/trillion ~/.config/trillion ~/.config/fish/conf.d/trillion.env.fish
+```
+
+Then take out the line the installer added to your terminal's settings. This names the files that have it:
+
+```sh
+grep -ls .config/trillion/env.sh ~/.profile ~/.bashrc ~/.bash_profile ~/.bash_login ~/.zshrc ~/.zshenv
+```
 
 ## Licence
 
