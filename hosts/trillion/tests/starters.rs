@@ -85,6 +85,16 @@ By customer, largest first:
 ");
 }
 
+#[test]
+fn the_picture_in_the_readme_shows_what_the_program_prints() {
+    let picture = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pictures/first-run.svg")).unwrap();
+    let shown: Vec<&str> = picture.split("<text ").skip(1).filter_map(|text| text.split_once('>')?.1.split_once("</text>")).map(|(words, _)| words).collect();
+    let said = trillion(&["run", "add-up-a-table", "--example"]);
+    let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let printed = format!("$ trillion run add-up-a-table --example {} {}", said.out, said.err).replace('&', "&amp;").replace('"', "&quot;").replace('\'', "&#x27;");
+    assert_eq!(one_line(&shown.join(" ")), one_line(&printed));
+}
+
 /// What `add-up-a-table` says about a person's own file.
 fn added_up(table: &str) -> String {
     let folder = tempfile::tempdir().unwrap();

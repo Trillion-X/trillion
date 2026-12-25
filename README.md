@@ -5,6 +5,8 @@ your other files, change them or use the network.
 
 It's a single program, free under Apache 2.0. There is no account, no key and no server.
 
+![A terminal runs a tool on a table of shop sales. The tool prints the totals, and Trillion says what the tool was allowed to read and what was refused.](pictures/first-run.svg)
+
 ## Install
 
 ```sh
@@ -28,28 +30,7 @@ This adds up a table of shop sales that comes with the program:
 trillion run add-up-a-table --example
 ```
 
-```
-shop-sales.csv: 10 rows.
-Sum of "Amount": 2,140.15
-In: 2,198.15. Out: -58.00.
-Largest: 1,137.40 (2026-03-12, Harbour Café)
-
-By month:
-        430.50  2026-01
-        605.75  2026-02
-      1,103.90  2026-03
-
-By customer, largest first:
-      1,453.40  Harbour Café
-        452.75  Field, Rowe & Daughters
-        234.00  Nadia Okafor
-          0.00  Tomas Lind
-
-Allowed: read shop-sales.csv, read its own files and the system's programs. Refused: read your other files, change your files, use the network.
-On your own file:  trillion run add-up-a-table YOUR-FILE.csv
-```
-
-The last lines say what the tool was allowed to reach and what was refused. You get them after every run.
+You get what the picture shows. The last lines say what the tool was allowed to reach and what was refused. You get them after every run.
 
 Now try it on a table of your own. Your bank or shop calls the export CSV:
 
