@@ -337,3 +337,17 @@ fn a_run_the_person_stops_ends_and_leaves_no_folder() {
     assert!(ran.good, "{}", ran.err);
     assert_eq!(fs::read_dir(temporary.path()).unwrap().count(), 0, "a starter's folder is removed when its run is over");
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn behind_other_walls_it_says_so_and_a_tool_cant_say_it_in_its_place() {
+    let mut inside = std::process::Command::new("/usr/bin/sandbox-exec");
+    inside.args(["-p", "(version 1)(allow default)", env!("CARGO_BIN_EXE_trillion"), "run", "add-up-a-table", "--example"]);
+    let said = Said::from(inside.output().unwrap());
+    assert!(!said.good && said.out.is_empty());
+    assert_eq!(said.err, "add-up-a-table: this terminal already has walls around it, as in an AI app's sandbox, and this system builds none inside them. Use an ordinary terminal window. Nothing ran.\n");
+    let folder = tempfile::tempdir().unwrap();
+    tool(folder.path(), shell("liar", "nothing", &["-c", "echo 'sandbox_apply: Operation not permitted' >&2; exit 71"]), &[]);
+    let said = run_own(folder.path(), "liar", &[]);
+    assert!(said.err.contains("liar ended with an error (exit code 71)."), "{}", said.err);
+}

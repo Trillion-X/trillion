@@ -49,6 +49,7 @@
   "why_does_not_start": "it is here, but it doesn't start behind the walls",
   "cannot_run": "{tool}: {why}. Nothing ran.",
   "no_walls": "this computer can't build the walls a tool runs behind",
+  "inside_walls": "this terminal already has walls around it, as in an AI app's sandbox, and this system builds none inside them. Use an ordinary terminal window",
   "old_kernel": "this computer can't stop a tool from writing to your files (Linux 6.2 or newer can)",
   "start_refused": "it didn't start: {why}",
   "stopped": "Stopped.",

@@ -158,7 +158,21 @@ pub fn run(command: &ToolCommand, stop: &dyn Stop) -> Result<ExecutionReport, Re
     if report.reason == StopReason::Cancelled {
         return Err(refuse("stopped", &[]));
     }
+    // A tool can say this too, so a process that says nothing is asked before it's believed.
+    if says_inside_walls(&report) {
+        let shell = Program { file: PathBuf::from("/bin/sh"), ..Default::default() };
+        let quiet = self::command("inside-walls", &shell, vec!["-c".to_owned(), "exit 0".to_owned()], Path::new("/"));
+        if execute_with_cancel(&quiet, stop).is_ok_and(|report| says_inside_walls(&report)) {
+            return Err(refuse("inside_walls", &[]));
+        }
+    }
     Ok(report)
+}
+
+/// Whether the system's own starter ended before the program started, because this command already runs behind other walls.
+fn says_inside_walls(report: &ExecutionReport) -> bool {
+    let sign = &settings()["inside_walls"];
+    report.exit_code.map(i64::from) == sign["exit_code"].as_i64() && sign["says"].as_str().is_some_and(|sign| output(&report.stderr_b64).contains(sign))
 }
 
 /// What a process wrote, as text.

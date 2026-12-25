@@ -13,6 +13,8 @@ It's a single program, free under Apache 2.0. There is no account, no key and no
 curl -LsSf https://github.com/Trillion-X/trillion/releases/latest/download/trillion-installer.sh | sh
 ```
 
+Then open a new terminal window, so that it finds `trillion`.
+
 It works on a Mac, and on Linux with kernel 6.2 or newer (`uname -r` shows yours). On older Linux the walls around a tool can't be built, so
 Trillion refuses to run it.
 
