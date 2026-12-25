@@ -1,7 +1,7 @@
 [workspace]
 members = ["cargo:."]
 
-# How the ready-made programs are made, with dist 0.34.0. Each is built on its own kind of computer from a clean checkout of the tag:
+# How the ready-made programs are made, with dist 0.34.0. Each is built from a clean checkout of the tag:
 #   cargo fetch --locked && sh release/notices.sh TARGET
 #   RELEASE_COMMIT=<40-hex commit> dist build --artifacts=local --target TARGET
 # build.rs names the release's commit from RELEASE_COMMIT. The archives land in target/distrib/, each with its .sha256.

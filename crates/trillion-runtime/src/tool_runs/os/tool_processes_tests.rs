@@ -6,8 +6,8 @@ use crate::tool_runs::execute;
 use base64::engine::general_purpose::STANDARD_NO_PAD;
 use std::{path::Path, sync::atomic::AtomicBool};
 
-/// Beats into the file `$n` for as long as it runs, at most 60 s. `leave` puts it in a session of its own, its parent gone.
-const BEATS: &str = r#"use POSIX; sub beat { my $n = shift; for (1..1200) { open(my $f, ">>", $n); print $f "x"; close $f; select(undef, undef, undef, 0.05) } exit }
+/// Beats into the file `$n` for as long as it runs, about three minutes at most. `leave` puts it in a session of its own, its parent gone.
+const BEATS: &str = r#"use POSIX; sub beat { my $n = shift; for (1..3600) { open(my $f, ">>", $n); print $f "x"; close $f; select(undef, undef, undef, 0.05) } exit }
     sub leave { my ($n, $held) = @_; if (!fork) { POSIX::setsid(); exit if fork; close STDOUT; close STDERR; open(my $f, ">>", $n); print $f "x"; close $f; my $keep = "x" x ($held || 1); beat($n) } wait }
     sub begun { for (@_) { select(undef, undef, undef, 0.02) until -s $_ } }"#;
 
@@ -59,7 +59,8 @@ fn beside_others(during: impl FnOnce()) {
     let (other, outside) = (folder.path().join("other"), folder.path().join("outside"));
     let _outside = Outside(std::process::Command::new("/usr/bin/perl").args(["-e", &format!("{BEATS} beat('outside')")]).current_dir(folder.path()).spawn().unwrap());
     let stop = std::sync::Arc::new(AtomicBool::new(false));
-    let (command, flag) = (command(folder.path(), "leave('other'); sleep 60"), stop.clone());
+    // It outlasts `during` on a slow computer too: with one minute, a crowded Linux computer ended it before it was stopped here.
+    let (command, flag) = (ToolCommand { deadline_ms: 180_000, ..command(folder.path(), "leave('other'); sleep 180") }, stop.clone());
     let run = thread::spawn(move || {
         super::super::composition::choose_this_computers();
         execute_with_cancel(&command, &*flag).unwrap()
