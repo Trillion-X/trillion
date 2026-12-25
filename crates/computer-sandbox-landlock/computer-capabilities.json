@@ -1,0 +1,15 @@
+{
+  "_what": "What a container run on a Linux computer needs of the system because its row declares a program, as the Landlock binding (src/lib.rs `program_reads`) reads it and gives the engine for that run's Reads (crates/computer-binding `ComputerBinding::program_reads`). Every other run keeps the domain it had: its own folders, its programs' folders and the system's start-up files (src/lib.rs SYSTEM_FOLDERS, SYSTEM_FILES). One row per kind of program: `names` are the names a row may declare it by in invoke.programs (or start it by as its run's program); `listed` are folders whose names it may list, with every folder under them, reading no file under them; `folders` are folders it reads whole; `writable` are folders it reads whole and writes beneath (a run writes nothing else but its own folders). A program named here by no row gives no run anything.",
+  "programs": [
+    {
+      "id": "headless-browser",
+      "grants": "Start a web browser that has no window, to read and print pages.",
+      "_why": "A Chromium-family browser stops at start when it cannot open /proc as a folder (sandbox/linux/services/proc_util.cc:38 'Check failed: Permission denied', with or without its own sandbox, zygote or a single process), and fontconfig reads its settings from /etc/fonts. Measured Nov 30 2026 on arm64 Linux under this binding: a tool that opens web pages failed in 61 s before and answered in 1 s with these reads. Listing /proc shows a run which process ids exist, the entry names of each one's folder, and the numbers of a same-user process's open descriptors; it reads no file under /proc (another process's cmdline, environ, status, maps stay refused), and where another process's links point (exe, cwd, root, fd) stays refused, because the kernel guards those by ptrace access and Landlock refuses that across domains. The names are the usual names of a browser's program.",
+      "names": ["chrome-headless-shell", "chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome"],
+      "listed": ["/proc"],
+      "folders": ["/etc/fonts"],
+      "writable": ["/dev/shm"],
+      "writable_why": "A Chromium-family browser shares memory between its processes through files it makes in /dev/shm (base/memory/shared_memory_*: shm_open); it cannot start a renderer when it may not write there, unless told --disable-dev-shm-usage. Since Dec 2 2026 a run writes nothing but its own folders and these, so a browser row keeps that one place."
+    }
+  ]
+}

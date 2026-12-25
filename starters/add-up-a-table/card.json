@@ -1,0 +1,15 @@
+{
+  "id": "add-up-a-table",
+  "label": "Adds up a table from a bank or a shop",
+  "job": "Add up a bank statement, a list of sales or expenses: how many rows, the sum, the largest amount, the total for each month and each name",
+  "description": "Reads a table exported as CSV and says in plain words what it adds up to. It works out by itself which column holds the money, the dates and the names, and says which it used. Commas and quotes inside a cell are read rightly, and amounts may be written 1,234.50 or 1.234,50.",
+  "takes": "file",
+  "takes_what": "a CSV file",
+  "program": "awk",
+  "args": [
+    "-f",
+    "do-work/add-up.awk",
+    "{file}"
+  ],
+  "example": "example/shop-sales.csv"
+}

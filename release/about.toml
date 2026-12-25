@@ -1,0 +1,5 @@
+# Which outside packages are named in THIRD-PARTY-NOTICES.txt. Read by notices.sh.
+accepted = ["Apache-2.0", "MIT", "BSD-3-Clause", "BSD-2-Clause", "BSL-1.0", "CC0-1.0", "Unicode-3.0", "ISC"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+private = { ignore = true }

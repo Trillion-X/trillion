@@ -1,0 +1,12 @@
+[package]
+workspace = "../.."
+name = "computer-binding"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "The seam between the engine and a platform binding of the computer under it: what the computer offers a contained tool run, and how such a run starts. Names no system."
+
+[dependencies]
+# The containment of a command is part of the command's identity, which the engine serializes.
+serde = { version = "1", features = ["derive", "rc"] }

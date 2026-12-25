@@ -1,0 +1,561 @@
+{
+  "_what": "What a run may reach on a Mac. `src/lib.rs` reads this file (`Sbpl::from_data`) and tells the program which capabilities there are. Two kinds of run use it. A run without a containment starts from (allow default) and is closed by `reads`, `writes` and `shut`. A run with one (a `computer` run) starts from (deny default) and gets `base`, the right to start its own program, its network, and the rules of the capabilities it was granted. `base`: `{private}` is each private folder of the run. It lets a run ask com.apple.SecurityServer, because without it no https certificate can be checked. It denies the list of other programs, their arguments and their environment by name, because (deny default) leaves those readable; a later rule wins, so a capability that needs them allows them back. `capabilities`: `grants` is what a person reads before allowing it. `parameters` are what the person chooses: `folder` is an existing folder, `app` an app's bundle identifier, `program` an executable file; each is checked again at every run. `macos` is the privacy permission macOS asks for, on behalf of the app that is responsible for the run; when `usage_key` is given and that app doesn't declare it, the run is refused. `sandbox` are the rules, in Apple's sandbox language, with holes `{name}` for the parameters and `{home}` for the home folder. `programs`: what the capability start-a-program may start. A row with `finds` lists places to look; a file there counts only when it is inside an app bundle whose signature is valid and meets one of the row's `signed` requirements, asked of the system's own codesign at every run. An unsigned or ad hoc signed program never does. `{program}` is the file, `{program_folder}` the signed bundle, `{program_dir}` the folder of a program the person named. A row with `adds_to` is another row with more rules. Apple events: an app refuses a sandboxed sender whose signature doesn't name an app it may send to, and no rule here changes that. So `sender` gives the run a copy of this program signed for exactly the granted apps, started as `osascript` (src/apple_events.rs). Limits, said plainly. A Shortcut runs in Apple's own runner, outside these walls. The rules can't tell a key typed into the front app from one sent elsewhere, or a link from an app's name, so type-into-the-front-app is as wide as drive-the-screen, and open-links-in-their-apps can open an app. The name H1xANELoadBalancerDirectPathClient in read-the-screen-text belongs to one family of Apple chips; on another family reading text from a picture may be refused until its name is added. The rules of these rows were written without a Mac to try them on, so they may be wider or narrower than needed: type-into-the-front-app, open-links-in-their-apps, open-a-local-app, watch-the-keyboard-and-pointer, eject-drives, change-connected-drives, see-connected-devices, check-installed-apps, link-reader, voice-model.",
+  "base": [
+    "(allow sysctl-read)",
+    "(deny sysctl-read (sysctl-name-prefix \"kern.proc\") (sysctl-name-regex #\"pcblist\"))",
+    "(allow file-read-metadata)",
+    "(allow file-read* (literal \"/\") (subpath \"/usr/lib\") (subpath \"/usr/share\") (subpath \"/System\") (subpath \"/private/var/db/dyld\") (literal \"/dev\") (literal \"/dev/null\") (literal \"/dev/zero\") (literal \"/dev/random\") (literal \"/dev/urandom\") (literal \"/dev/stdin\") (literal \"/dev/stdout\") (literal \"/dev/stderr\") (subpath \"/dev/fd\") (literal \"/dev/dtracehelper\") (literal \"/dev/autofs_nowait\") (literal \"/private/etc/localtime\") (subpath \"/private/var/db/timezone\"))",
+    "(allow process-fork)",
+    "(allow signal (target same-sandbox))",
+    "(allow process-exec file-read* (subpath \"/bin\") (subpath \"/usr/bin\"))",
+    "(allow file-write-data (literal \"/dev/null\"))",
+    "(allow mach-lookup (global-name \"com.apple.SecurityServer\"))",
+    "(allow file-read* file-write* (subpath \"{private}\"))",
+    "(deny process-info*)",
+    "(allow process-info* (target same-sandbox))",
+    "(deny process-info-listpids)",
+    "(deny iokit-get-properties (iokit-property \"IOPlatformSerialNumber\") (iokit-property \"IOPlatformUUID\"))"
+  ],
+  "reads": {
+    "_why": "What a process with no containment (a container run: the node and python tools) reads beyond its engine-given reads (crates/computer-binding `Reads`: its own folder, its secrets and kept folders, the install folder of each program it fetched, the runtime closure of one it did not) and its own executable. Its profile is (allow default)(deny network*), its loopback ports, then (deny file-read*), these rules and its reads, so reading changes, and writing (`writes`); what else it may do is shut by `shut`. The rules are base's read rules (what a program needs to start on this Mac: the loader's shared cache, the system libraries, the empty and random devices, the time zone; never /dev as a folder: until Dec 24 2026 it was, and a run of either kind read what was typed in another terminal window from /dev/ttysNNN) and the system's own programs, so a tool's shell script can read and start /bin/sh and /usr/bin tools, and the few files of /etc a system program reads to start or to reach the network (its TLS settings and certificates, the host, group, protocol and path lists), never /etc as a folder. Metadata (stat, the names of a folder's parents as realpath walks them) stays readable everywhere, as it is under base and as Linux's Landlock cannot refuse it; a file's bytes and a folder's list of names are not.",
+    "rules": [
+      "(allow file-read-metadata)",
+      "(allow file-read* (literal \"/\") (subpath \"/usr/lib\") (subpath \"/usr/share\") (subpath \"/System\") (subpath \"/private/var/db/dyld\") (literal \"/dev\") (literal \"/dev/null\") (literal \"/dev/zero\") (literal \"/dev/random\") (literal \"/dev/urandom\") (literal \"/dev/stdin\") (literal \"/dev/stdout\") (literal \"/dev/stderr\") (subpath \"/dev/fd\") (literal \"/dev/dtracehelper\") (literal \"/dev/autofs_nowait\") (literal \"/private/etc/localtime\") (subpath \"/private/var/db/timezone\"))",
+      "(allow file-read* (subpath \"/bin\") (subpath \"/usr/bin\"))",
+      "(allow file-read* (subpath \"/private/etc/ssl\") (subpath \"/private/etc/paths.d\") (literal \"/private/etc/hosts\") (literal \"/private/etc/resolv.conf\") (literal \"/private/var/run/resolv.conf\") (literal \"/private/etc/passwd\") (literal \"/private/etc/group\") (literal \"/private/etc/protocols\") (literal \"/private/etc/services\") (literal \"/private/etc/paths\") (literal \"/private/etc/shells\"))"
+    ]
+  },
+  "writes": {
+    "_why": "What a process with no containment (a container run) writes beyond the folders its engine-given Reads name writable (crates/computer-binding `Reads.writable`: its own run folder and its kept folder, never its secrets folder). Its profile refuses every write (deny file-write*), then these rules and its writable folders, so it writes nothing else: not a program's install folder, not a source tree it reads and starts, not the person's files, not another run's folder. These are what programs write to start and run on this Mac, measured Dec 2 2026 under a write-denied profile: the empty devices and the terminal; its own outputs reopened by name (/dev/stdout, /dev/stderr, /dev/fd/N reach only descriptors it already holds; `tee /dev/stderr` and `>/dev/stdout` failed without them); dyld's /dev/dtracehelper; and the developer tools' cache file (/usr/bin/python3, git and every Xcode tool started through xcrun write xcrun_db* in the user's temp folder, and print an error into the run's output when they cannot). node, sh, curl, ffmpeg, sqlite3 and a headless Chrome (--headless --dump-dom) needed nothing more. Before Dec 2 2026 such a process could write anything the person's account can (the same class as Linux, where Landlock handled reads only).",
+    "rules": [
+      "(allow file-write* (literal \"/dev/null\") (literal \"/dev/zero\") (literal \"/dev/tty\") (literal \"/dev/dtracehelper\"))",
+      "(allow file-write* (literal \"/dev/stdout\") (literal \"/dev/stderr\") (subpath \"/dev/fd\"))",
+      "(allow file-write* (regex #\"^/private/var/folders/[^/]+/[^/]+/T/xcrun_db\"))"
+    ]
+  },
+  "shut": {
+    "_why": "What a process with no containment (a container run) is refused under (allow default), which its reads and writes never covered. Each was measured on Dec 23 2026 (macOS 27.4) with these tests' own programs: under (allow default) a container run built an app in its own run folder and `open` started it with no boundary at all; it ended and restarted the person's launchd jobs, signalled their programs, read the clipboard and changed any app's settings. So: no `open` (lsopen), Apple events, jobs, camera, microphone or hardware driver (iokit-open: a run opened the virtual keyboard, USB and key store drivers); a signal reaches only the run's own processes (same-sandbox: a tool stops its own children); it sees no other program and no connection of the Mac (process-info, kern.proc, pcblist: until Dec 24 2026 a run of either kind read the arguments and the environment of any program of the person, where keys are kept; `(target others)` did not cover a program outside every sandbox); and no system service but the ones named, so a service nobody thought of is shut too. com.apple.SecurityServer: trust roots, as `base` says (a keychain file outside the run's reads gave no password, its bytes being unreadable). com.apple.system.opendirectoryd.libinfo: the person's own name and home (node's os.userInfo, ssh). org.chromium.Chromium.MachPortRendezvousServer.<pid>: headless Chrome's own helpers meet their parent by that name and end without it. com.apple.coremedia.videoencoder, com.apple.trustd.agent and the IOSurfaceRootUserClient driver: ffmpeg's encoders on the Mac's chip (h264, hevc and prores_videotoolbox), which the video tools use, need exactly these three (measured Dec 24 2026 by taking every other service away). com.apple.MTLCompilerService and the AGXDeviceUserClient driver: Metal on Apple's chips, which mlx (speech to words) and torch use; without either there is no graphics chip (measured Dec 24 2026). Playing sound out loud is shut: no container tool does it. com.apple.TrustEvaluationAgent: Apple's /usr/bin/curl checks a certificate through it. A gap, said plainly: a trust service may fetch an address written in a certificate, which could give a run with no network a small way out; it fetched nothing from a server on this Mac, with or without these rules, so that is not known either way. A computer run has neither trust service.",
+    "rules": [
+      "(deny lsopen)",
+      "(deny appleevent-send)",
+      "(deny job-creation)",
+      "(deny device-camera)",
+      "(deny device-microphone)",
+      "(deny iokit-open*)",
+      "(allow iokit-open* (iokit-user-client-class \"IOSurfaceRootUserClient\") (iokit-user-client-class \"AGXDeviceUserClient\"))",
+      "(deny signal)",
+      "(allow signal (target same-sandbox))",
+      "(deny process-info*)",
+      "(allow process-info* (target same-sandbox))",
+      "(deny sysctl-read (sysctl-name-prefix \"kern.proc\") (sysctl-name-regex #\"pcblist\"))",
+      "(deny mach-lookup)",
+      "(allow mach-lookup (global-name \"com.apple.SecurityServer\") (global-name \"com.apple.system.opendirectoryd.libinfo\"))",
+      "(allow mach-lookup (global-name \"com.apple.coremedia.videoencoder\") (global-name \"com.apple.MTLCompilerService\") (global-name \"com.apple.trustd.agent\") (global-name \"com.apple.TrustEvaluationAgent\"))",
+      "(allow mach-lookup (global-name-regex #\"^org\\.chromium\\.Chromium\\.MachPortRendezvousServer\\.[0-9]+$\"))"
+    ]
+  },
+  "shut_but": [
+    {
+      "_why": "A headless Chrome asks the system to tell it about sleep when it starts (IORegisterForSystemPower, which opens the RootDomainUserClient driver) and uses the answer without looking: refused, it ends with SEGV_ACCERR at 0x10 in under a second. Measured Dec 24 2026 on macOS 27.4 with chrome-headless-shell 153.0.8010.12: with this one driver it starts; with any of nine others it does not. The driver can very likely also be asked to put the Mac to sleep (read in the system's published source, not tried), and a filter that opens it but refuses its commands (apply-message-filter) is not given to a program outside Apple's. So only the browser's own file gets it: another program of the same run finds it shut. The second rule keeps that true: this Chrome is not closed to foreign code (signed ad hoc, no hardened runtime), and a library put into it by DYLD_INSERT_LIBRARIES opened the driver, so it maps code from its own folder and the system only. The third: a program that starts the browser could ask for its faults, or ask for its own and pass that on, and the system then hands it the whole browser at the first fault (tried on a stand-in: it put a page into it); so nobody in the run but the browser asks for faults. What is left, said plainly: whoever takes over the browser itself through a page could put the Mac to sleep. It reads and reaches nothing more by it. A program that starts the browser can also give it another name service (bootstrap port), which no rule stops; no way from there into the browser is known.",
+      "names": [
+        "chrome-headless-shell",
+        "headless_shell"
+      ],
+      "rules": [
+        "(allow iokit-open* (require-all (iokit-user-client-class \"RootDomainUserClient\") (process-path \"{program}\")))",
+        "(deny file-map-executable (require-all (process-path \"{program}\") (require-not (require-any (subpath \"{program_dir}\") (subpath \"/usr/lib\") (subpath \"/System\") (subpath \"/private/var/db/dyld\")))))",
+      "(deny mach-task-exception-port-set (require-not (process-path \"{program}\")))"
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "use-this-computer-as-you",
+      "grants": "Run a program the way it runs when you start it yourself: it reads, changes, starts and reaches what you can, with your home folder and your programs. Because it can reach anything you can, it is never handed one of your held keys.",
+      "_why": "A program a person already has (its own folder, its .venv or node_modules, a model in ~/.cache, an interpreter in nvm, the docker daemon's socket) needs what it needs when its author runs it, and the engine cannot list that ahead: one text-to-speech program needed about 6 GB outside its tool folder, and a boundary listing a folder's files cannot fit (measured on a Mac with /usr/bin/sandbox-exec: 61,470 profile bytes compiled in 0.43 s, 204,835 in 3.9 s, 921,607 were refused after 73 s with 'data object length 110529 exceeds maximum (65535)', and 1,054,743 could not start, 'argument list too long', ARG_MAX 1,048,576). So this grant is the person's own reach as one capability, never a list of folders (full-computer authority is one host-granted capability, never a folder allowlist). Its network is the person's too: measured in the same test, under (allow default) with (deny network*) the run still reached LaunchServices (/usr/bin/lsappinfo list answered), which opens a link in another app outside the sandbox, and (deny network*) refused the docker CLI its daemon's socket (permission denied on the docker socket in the home folder); the services that reach the network for a process are not a list anyone can close. So a run under this grant cannot keep a key to its hosts, and `keys_fenced: false` tells the app to refuse to hand it any held key; a tool that needs a key runs contained, where its key reaches only its hosts. Its HOME is the person's own home folder, so a program finds its settings and caches where its author keeps them (models in ~/.cache; git reads ~/.gitconfig, npm ~/.npmrc). Under deny default, base and (allow default), /bin/cat read a file outside the run's folders and the .venv python started by its link path answered sys.prefix = the .venv. Only the person's own runs get any capability.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow default)",
+        "(allow process-info* process-info-listpids iokit-get-properties)",
+        "(allow sysctl-read (sysctl-name-prefix \"kern.proc\") (sysctl-name-regex #\"pcblist\"))",
+        "(allow iokit-get-properties (iokit-property \"IOPlatformSerialNumber\") (iokit-property \"IOPlatformUUID\"))"
+      ],
+      "environment": {
+        "HOME": "{home}"
+      },
+      "keys_fenced": false
+    },
+    {
+      "id": "read-a-folder",
+      "grants": "Read the files in one folder you choose, and the folders inside it.",
+      "parameters": {
+        "folder": "folder"
+      },
+      "macos": null,
+      "sandbox": [
+        "(allow file-read* (subpath \"{folder}\"))"
+      ]
+    },
+    {
+      "id": "change-a-folder",
+      "grants": "Read, add, change and remove the files in one folder you choose.",
+      "parameters": {
+        "folder": "folder"
+      },
+      "macos": null,
+      "sandbox": [
+        "(allow file-read* file-write* (subpath \"{folder}\"))"
+      ]
+    },
+    {
+      "id": "use-git-in-a-folder",
+      "grants": "Run the system's git in one project folder you choose: see, stage and commit its changes, with your git settings.",
+      "parameters": {
+        "folder": "folder"
+      },
+      "macos": null,
+      "sandbox": [
+        "(allow file-read* file-write* (subpath \"{folder}\"))",
+        "(allow process-exec file-read* (subpath \"/Library/Developer/CommandLineTools\") (subpath \"/Applications/Xcode.app\"))",
+        "(allow file-read* (literal \"/private/var/db/xcode_select_link\") (literal \"/Library/Preferences/com.apple.dt.Xcode.plist\") (subpath \"/private/etc\") (literal \"{home}/.gitconfig\") (subpath \"{home}/.config/git\"))",
+        "(allow file-read* file-write* (regex #\"^/private/tmp/xcrun_db\"))"
+      ]
+    },
+    {
+      "id": "use-git-in-its-own-folders",
+      "grants": "Run the system's git in this tool's own folders (the folder it keeps between its runs, and each run's own folder): init, see, stage, commit and fetch there, with your git settings. Project files can change only inside those folders; the system's tool lookup cache may also change.",
+      "_why": "A tool that keeps its own clones needs git only where its run already reads and writes: its private folders, which `base` gives every run ({private}, the kept folder among them). Under use-git-in-a-folder its run had to name that folder at computer.use-git-in-a-folder.folder, so whatever starts it had to carry an absolute path. This row takes no parameter, so a run names no target and the engine refuses one that names any: where it writes is `base`'s private folders only, the same for every run. Its rules are use-git-in-a-folder's without that row's folder rule: starting the Command Line Tools' or Xcode's git that /usr/bin/git hands on to through xcrun, the git settings it reads, and xcrun's cache.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow process-exec file-read* (subpath \"/Library/Developer/CommandLineTools\") (subpath \"/Applications/Xcode.app\"))",
+        "(allow file-read* (literal \"/private/var/db/xcode_select_link\") (literal \"/Library/Preferences/com.apple.dt.Xcode.plist\") (subpath \"/private/etc\") (literal \"{home}/.gitconfig\") (subpath \"{home}/.config/git\"))",
+        "(allow file-read* file-write* (regex #\"^/private/tmp/xcrun_db\"))"
+      ]
+    },
+    {
+      "id": "know-the-frontmost-app",
+      "grants": "Know which app is in front and its name.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.coreservices.launchservicesd\"))"
+      ]
+    },
+    {
+      "id": "use-the-print-system",
+      "grants": "See this Mac's printers and send them print jobs.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow network-outbound (literal \"/private/var/run/cupsd\") (remote ip \"localhost:631\"))",
+        "(allow file-read* (literal \"/private/var/run/cupsd\"))"
+      ]
+    },
+    {
+      "id": "see-connected-drives",
+      "grants": "See the drives connected to this Mac, what is in their folders, their icons, and which programs are using them and what those were started with, keys included.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow process-exec file-read* (literal \"/sbin/mount\") (literal \"/usr/sbin/diskutil\") (literal \"/usr/sbin/lsof\"))",
+        "(allow mach-lookup (global-name \"com.apple.DiskArbitration.diskarbitrationd\") (global-name \"com.apple.iconservices\") (global-name \"com.apple.iconservices.store\"))",
+        "(allow file-read* (subpath \"/Volumes\"))",
+        "(allow process-info-listpids)",
+        "(allow process-info-pidinfo process-info-pidfdinfo)"
+      ]
+    },
+    {
+      "id": "read-processes",
+      "grants": "See the programs running on this Mac, their names, how much memory each one uses and what each was started with, keys included.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow process-info-listpids)",
+        "(allow process-info-pidinfo process-info-rusage)",
+        "(allow sysctl-read (sysctl-name-prefix \"kern.proc\"))"
+      ]
+    },
+    {
+      "id": "start-a-program",
+      "grants": "Start one program from this computer's list of programs it may start, for this tool, with the folders that program is given.",
+      "parameters": {},
+      "program_by": "program_kind",
+      "macos": null,
+      "sandbox": []
+    },
+    {
+      "id": "use-the-camera",
+      "grants": "Turn on a camera and see what it sees.",
+      "parameters": {},
+      "macos": {
+        "service": "Camera",
+        "usage_key": "NSCameraUsageDescription"
+      },
+      "sandbox": [
+        "(allow device-camera)"
+      ]
+    },
+    {
+      "id": "use-the-microphone",
+      "grants": "Turn on a microphone and hear what it hears.",
+      "parameters": {},
+      "macos": {
+        "service": "Microphone",
+        "usage_key": "NSMicrophoneUsageDescription"
+      },
+      "sandbox": [
+        "(allow device-microphone)",
+        "(allow mach-lookup (global-name \"com.apple.tccd\"))",
+        "(allow mach-lookup (global-name \"com.apple.audio.audiohald\"))",
+        "(allow mach-lookup (global-name \"com.apple.audio.AudioComponentRegistrar\"))"
+      ]
+    },
+    {
+      "id": "read-messages",
+      "grants": "Read your Messages history on this Mac.",
+      "parameters": {},
+      "macos": {
+        "service": "SystemPolicyAllFiles",
+        "usage_key": null
+      },
+      "sandbox": [
+        "(allow file-read* (subpath \"{home}/Library/Messages\"))"
+      ]
+    },
+    {
+      "id": "run-shortcuts",
+      "grants": "See the Shortcuts on this Mac and run the ones a tool names.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.siri.VoiceShortcuts.xpc\") (global-name \"com.apple.WorkflowKit.BackgroundShortcutRunner\") (global-name \"com.apple.ProgressReporting\"))",
+        "(allow file-read* (regex #\"^/private/var/folders/[^/]+/[^/]+/C/com\\.apple\\.WorkflowKit\\.BackgroundShortcutRunner\\.ShortcutsSandboxCache$\"))",
+        "(allow file-read* (literal \"{home}/.CFUserTextEncoding\") (literal \"/Library/Preferences/.GlobalPreferences.plist\") (literal \"/private/etc/passwd\") (literal \"/Library/Preferences/Logging/com.apple.diagnosticd.filter.plist\"))",
+        "(allow mach-lookup (global-name \"com.apple.logd\") (global-name \"com.apple.diagnosticd\") (global-name \"com.apple.system.notification_center\") (global-name \"com.apple.system.opendirectoryd.libinfo\"))",
+        "(allow ipc-posix-shm-read-data (ipc-posix-name \"apple.shm.notification_center\"))",
+        "(allow file-write-data (literal \"/dev/dtracehelper\") (literal \"/dev/tty\"))",
+        "(allow file-ioctl (literal \"/dev/dtracehelper\"))"
+      ]
+    },
+    {
+      "id": "automate-an-app",
+      "grants": "Control one app you choose by sending it commands.",
+      "parameters": {
+        "app": "app"
+      },
+      "macos": {
+        "service": "AppleEvents",
+        "usage_key": "NSAppleEventsUsageDescription"
+      },
+      "sandbox": [
+        "(allow appleevent-send (appleevent-destination \"{app}\"))",
+        "(allow mach-lookup (global-name \"com.apple.coreservices.appleevents\"))",
+        "(allow mach-lookup (global-name \"com.apple.coreservices.launchservicesd\"))"
+      ],
+      "sender": {
+        "program": "osascript",
+        "apps_from": "app"
+      }
+    },
+    {
+      "id": "see-the-screen",
+      "grants": "Take a picture of what this Mac's screens show.",
+      "parameters": {},
+      "macos": {
+        "service": "ScreenCapture",
+        "usage_key": null
+      },
+      "sandbox": [
+        "(allow process-exec file-read* (literal \"/usr/sbin/screencapture\"))",
+        "(allow mach-lookup (global-name \"com.apple.windowserver.active\") (global-name \"com.apple.replayd\") (global-name \"com.apple.tccd.system\"))",
+        "(allow iokit-open (iokit-user-client-class \"IOSurfaceRootUserClient\"))"
+      ]
+    },
+    {
+      "id": "close-apps",
+      "grants": "See which apps are open and close any of them, stopping an app that does not close when asked.",
+      "parameters": {},
+      "macos": {
+        "service": "AppleEvents",
+        "usage_key": "NSAppleEventsUsageDescription"
+      },
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.sysmond\"))",
+        "(allow appleevent-send)",
+        "(allow signal)"
+      ]
+    },
+    {
+      "id": "read-managed-preferences",
+      "grants": "Read the settings your organisation set for one app on this Mac with a configuration profile.",
+      "parameters": {
+        "app": "app"
+      },
+      "macos": null,
+      "sandbox": [
+        "(allow file-read* (literal \"/Library/Managed Preferences/{app}.plist\") (literal \"{home}/Library/Managed Preferences/{app}.plist\"))"
+      ]
+    },
+    {
+      "id": "read-the-screen-text",
+      "grants": "Read the words the apps on this Mac's screens show and where each one is, without taking a picture.",
+      "parameters": {},
+      "macos": {
+        "service": "Accessibility",
+        "usage_key": "NSAppleEventsUsageDescription"
+      },
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.coreservices.appleevents\") (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.windowserver.active\") (global-name \"com.apple.tccd.system\"))",
+        "(allow appleevent-send (appleevent-destination \"com.apple.systemevents\"))",
+        "(allow mach-lookup (global-name \"com.apple.appleneuralengine\") (global-name \"com.apple.system.opendirectoryd.membership\"))",
+        "(allow mach-lookup (local-name \"com.apple.axserver\"))",
+        "(allow iokit-open (iokit-user-client-class \"H1xANELoadBalancerDirectPathClient\" \"H11ANEInDirectPathClient\" \"AGXDeviceUserClient\"))",
+        "(allow file-read* (regex #\"^{home}/Library/Caches/[^/]+/com\\.apple\\.e5rt\\.e5bundlecache\"))"
+      ]
+    },
+    {
+      "id": "drive-the-screen",
+      "grants": "Move the pointer, click, scroll and press keys on this Mac's screens, in any app.",
+      "parameters": {},
+      "macos": {
+        "service": "Accessibility",
+        "usage_key": null
+      },
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.windowserver.active\") (global-name \"com.apple.tccd.system\") (global-name \"com.apple.coreservices.launchservicesd\"))",
+        "(allow hid-control)",
+        "(allow mach-lookup (local-name \"com.apple.axserver\"))",
+        "(allow process-exec file-read* (literal \"/usr/sbin/ioreg\"))"
+      ]
+    },
+    {
+      "id": "type-into-the-front-app",
+      "grants": "Type text into the app in front, as if it came from the keyboard.",
+      "parameters": {},
+      "macos": {
+        "service": "Accessibility",
+        "usage_key": null
+      },
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.windowserver.active\") (global-name \"com.apple.tccd.system\") (global-name \"com.apple.coreservices.launchservicesd\"))",
+        "(allow hid-control)"
+      ]
+    },
+    {
+      "id": "open-links-in-their-apps",
+      "grants": "Open a web or meeting link in the app this Mac opens that kind of link with.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.lsd.mapdb\") (global-name \"com.apple.lsd.open\"))"
+      ]
+    },
+    {
+      "id": "open-a-local-app",
+      "grants": "Open one app you choose on this Mac and hand it a link or text to start with.",
+      "parameters": {
+        "app": "app"
+      },
+      "macos": {
+        "service": "AppleEvents",
+        "usage_key": "NSAppleEventsUsageDescription"
+      },
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.lsd.mapdb\") (global-name \"com.apple.lsd.open\") (global-name \"com.apple.coreservices.appleevents\"))",
+        "(allow appleevent-send (appleevent-destination \"{app}\"))"
+      ]
+    },
+    {
+      "id": "watch-the-keyboard-and-pointer",
+      "grants": "Watch which keys are pressed and where the pointer moves and clicks, in every app, while the tool runs.",
+      "parameters": {},
+      "macos": {
+        "service": "ListenEvent",
+        "usage_key": null
+      },
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.windowserver.active\") (global-name \"com.apple.tccd.system\") (global-name \"com.apple.coreservices.launchservicesd\"))",
+        "(allow iokit-open (iokit-user-client-class \"IOHIDLibUserClient\"))"
+      ]
+    },
+    {
+      "id": "eject-drives",
+      "grants": "Eject a drive connected to this Mac, once the programs using it have let it go.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow process-exec file-read* (literal \"/usr/sbin/diskutil\"))",
+        "(allow mach-lookup (global-name \"com.apple.DiskArbitration.diskarbitrationd\"))"
+      ]
+    },
+    {
+      "id": "change-connected-drives",
+      "grants": "Add, change and remove the files on the drives connected to this Mac, send them to that drive's Trash, and copy at low priority so the Mac stays quick.",
+      "parameters": {},
+      "macos": {
+        "service": "SystemPolicyRemovableVolumes",
+        "usage_key": null
+      },
+      "sandbox": [
+        "(allow file-read* file-write* (subpath \"/Volumes\"))",
+        "(allow process-exec file-read* (literal \"/usr/sbin/taskpolicy\"))",
+        "(allow mach-lookup (global-name \"com.apple.DiskArbitration.diskarbitrationd\"))"
+      ]
+    },
+    {
+      "id": "see-connected-devices",
+      "grants": "See the devices connected to this Mac, such as phones, cameras and drives that are not opened.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow process-exec file-read* (literal \"/usr/sbin/system_profiler\"))",
+        "(allow process-exec (subpath \"/System/Library/SystemProfiler\"))",
+        "(allow iokit-get-properties)",
+        "(allow mach-lookup (global-name \"com.apple.usbmuxd\") (global-name \"com.apple.DiskArbitration.diskarbitrationd\"))"
+      ]
+    },
+    {
+      "id": "check-installed-apps",
+      "grants": "See the apps installed on this Mac and check who signed each one.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow file-read* (subpath \"/Applications\") (subpath \"{home}/Applications\"))",
+        "(allow file-read* (subpath \"/private/var/db/mds\") (literal \"/Library/Keychains/System.keychain\") (subpath \"/private/var/db/SystemPolicyConfiguration\"))",
+        "(allow mach-lookup (global-name \"com.apple.trustd\") (global-name \"com.apple.trustd.agent\") (global-name \"com.apple.SecurityServer\") (global-name \"com.apple.ocspd\"))"
+      ]
+    },
+    {
+      "id": "resolve-current-user",
+      "grants": "Look up the account name of the current user.",
+      "parameters": {},
+      "macos": null,
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.system.opendirectoryd.libinfo\"))"
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "id": "ai-command",
+      "grants": "Start the AI program you choose, with its own settings folder, to work in one folder you choose.",
+      "parameters": {
+        "program": "program",
+        "settings": "folder",
+        "work": "folder"
+      },
+      "finds": null,
+      "signed": [],
+      "sandbox": [
+        "(allow process-exec file-read* (literal \"{program}\"))",
+        "(allow file-read* file-write* (subpath \"{settings}\") (subpath \"{work}\"))"
+      ]
+    },
+    {
+      "id": "headless-browser",
+      "grants": "Start a web browser that has no window, found on this computer, to read and print pages.",
+      "parameters": {},
+      "finds": {
+        "package": "headless-browser",
+        "file": "browser-places.json"
+      },
+      "signed": [
+        {
+          "identifier": "com.google.Chrome",
+          "requirement": "anchor apple generic and certificate leaf[subject.OU] = \"EQHXZ8M8AV\" and identifier \"com.google.Chrome\""
+        },
+        {
+          "identifier": "com.microsoft.edgemac",
+          "requirement": "anchor apple generic and certificate leaf[subject.OU] = \"UBF8T346G9\" and identifier \"com.microsoft.edgemac\""
+        },
+        {
+          "identifier": "com.brave.Browser",
+          "requirement": "anchor apple generic and certificate leaf[subject.OU] = \"KL8N8XSYF4\" and identifier \"com.brave.Browser\""
+        }
+      ],
+      "sandbox": [
+        "(allow process-exec* file-read* (subpath \"{program_folder}\"))",
+        "(allow network-bind network-outbound (local unix-socket (regex #\"/{program_identifier_re}\\.[A-Za-z0-9]+/SingletonSocket$\")))",
+        "(allow mach-register mach-lookup (global-name-regex #\"^{program_identifier_re}\\.MachPortRendezvousServer\\.[0-9]+$\"))",
+        "(allow mach-lookup (global-name \"com.apple.coreservices.launchservicesd\") (global-name \"com.apple.windowserver.active\"))"
+      ]
+    },
+    {
+      "id": "record-and-hear",
+      "grants": "Start the sound recorder (ffmpeg) and the speech-to-text program (whisper-cli) that you choose, so a tool can record from a microphone and hear what was said on this computer, reading the speech models in one folder you choose.",
+      "parameters": {
+        "program": "program",
+        "whisper": "program",
+        "models": "folder"
+      },
+      "finds": null,
+      "signed": [],
+      "sandbox": [
+        "(allow process-exec* file-read* (literal \"{program}\") (literal \"{whisper}\"))",
+        "(allow file-read* (subpath \"/opt/homebrew\"))",
+        "(allow file-read* (subpath \"{models}\"))"
+      ]
+    },
+    {
+      "id": "link-reader",
+      "grants": "Start the link reader you choose (such as yt-dlp), and the program its first line starts, so a tool can fetch the sound or words of a web link; it reaches the internet only when the tool's row does.",
+      "parameters": {
+        "program": "program",
+        "runner": "program"
+      },
+      "finds": null,
+      "signed": [],
+      "sandbox": [
+        "(allow process-exec* file-read* (literal \"{program}\") (literal \"{runner}\"))",
+        "(allow file-read* (subpath \"/opt/homebrew\"))"
+      ]
+    },
+    {
+      "id": "voice-model",
+      "grants": "Start the Python you choose with its own program folder (such as mlx-audio's) and this Mac's graphics chip, so a tool can speak or make a voice with a speech model kept in one folder you choose.",
+      "parameters": {
+        "program": "program",
+        "environment": "folder",
+        "models": "folder"
+      },
+      "finds": null,
+      "signed": [],
+      "sandbox": [
+        "(allow process-exec* file-read* (literal \"{program}\"))",
+        "(allow file-read* (subpath \"/opt/homebrew\") (subpath \"/Library/Frameworks/Python.framework\") (subpath \"{environment}\") (subpath \"{models}\"))",
+        "(allow iokit-open (iokit-user-client-class \"AGXDeviceUserClient\") (iokit-user-client-class \"IOSurfaceRootUserClient\") (iokit-user-client-class \"AGXSharedUserClient\"))",
+        "(allow mach-lookup (global-name \"com.apple.MTLCompilerService\") (global-name \"com.apple.windowserver.active\"))"
+      ]
+    },
+    {
+      "id": "ai-developer",
+      "grants": "Start the AI program you choose to work on your code: it may run the developer tools installed for you (Homebrew, Node, Rust and the system's git), read your git settings, and change files only in its settings folder and the one work folder you choose; it reaches only the network ports its tool names.",
+      "parameters": {
+        "program": "program",
+        "settings": "folder",
+        "work": "folder"
+      },
+      "finds": null,
+      "signed": [],
+      "sandbox": [
+        "(allow process-exec* file-read* (subpath \"/opt/homebrew\") (subpath \"{home}/.nvm\") (subpath \"{home}/.cargo\") (subpath \"{home}/.rustup\") (subpath \"{home}/.local\"))",
+        "(allow file-read* (subpath \"/private/etc\") (literal \"{home}/.gitconfig\") (subpath \"{home}/.config/git\") (subpath \"/Library/Developer/CommandLineTools\") (subpath \"/Applications/Xcode.app\"))",
+        "(allow file-read* file-write* (subpath \"{settings}\") (literal \"{home}/.claude.json\") (subpath \"{home}/.trillion\") (subpath \"{work}\") (subpath \"/private/tmp\") (subpath \"/private/var/folders\"))"
+      ]
+    },
+    {
+      "id": "ai-developer-codex",
+      "_why": "Measured on 2026-11-22 on a Mac by starting codex-cli 0.167.1 (`codex exec`, with a model provider on a loopback port) under sandbox-exec with deny default, `base`, ai-developer and the right to start the program. With those alone codex stops before any model call with \"failed to load configuration: Failed to synchronize managed preferences\": before every configuration load it calls CFPreferencesAppSynchronize for com.openai.codex and then reads the values an administrator forced for that domain (codex-rs/config/src/loader/application.rs and macos.rs at rust-v0.167.1; the only way to skip it is a loader override its tests set, never a setting, flag or environment variable). Rule 1 lets it reach the preferences service: without the daemon's name, or without the agent's, the start fails. Rule 2 lets it read the two shared-memory segments that service keeps its change counts in, the system's (apple.cfprefs.daemonv1) and the person's (apple.cfprefs.<uid>v1, matched by number so no person is named): without either one the start fails. Rule 3 lets it read Codex's own preference domain and no other: the start works without it, but a probe calling CFPreferencesCopyAppValue under rules 1 and 2 read nothing from a domain that held a value, read the value with rule 3 naming that domain, and read nothing with rule 3 naming another, so without it whatever an administrator forces on Codex is silently absent inside the sandbox (this Mac has no configuration profile, so a forced value itself was not read). Not given: the managed-preferences plist files (the service reads them; the start and the answer were the same without them), any other service, domain or shared memory, and user-preference-read or shared-memory reads for every name. With these three rules codex answered \"sandbox ok\" through that provider, but could run no command: every shell call starts the code-mode host its release ships beside it, codex-code-mode-host, and failed \"failed to spawn code-mode host ... Operation not permitted\" (switching the host off with features.code_mode_host=false leaves codex no command tool at all). Rule 4 lets it start only that file, in the folder of the real program file the person named ({program_dir}): with it codex ran `ls` and wrote a file in the work folder; exec alone was enough, and its other files (codex-exec-server, codex-path/rg, codex-resources) were not needed. Codex must be started with --dangerously-bypass-approvals-and-sandbox: its own sandbox wraps each command in sandbox-exec, which cannot start inside this one (\"the workspace sandbox denied both operations\"), and this sandbox is the boundary.",
+      "grants": "Start the Codex program you choose to work on your code, as ai-developer starts an AI program, and let it read the settings this Mac keeps for Codex, which it reads before it starts, and start the command helper Codex ships beside it.",
+      "adds_to": "ai-developer",
+      "sandbox": [
+        "(allow mach-lookup (global-name \"com.apple.cfprefsd.daemon\") (global-name \"com.apple.cfprefsd.agent\"))",
+        "(allow ipc-posix-shm-read* (ipc-posix-name \"apple.cfprefs.daemonv1\") (ipc-posix-name-regex #\"^apple\\.cfprefs\\.[0-9]+v1$\"))",
+        "(allow user-preference-read (preference-domain \"com.openai.codex\"))",
+        "(allow process-exec (literal \"{program_dir}/codex-code-mode-host\"))"
+      ]
+    }
+  ]
+}

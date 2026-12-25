@@ -1,0 +1,20 @@
+[workspace]
+members = ["cargo:."]
+
+# How the ready-made programs are made, with dist 0.34.0. Each is built on its own kind of computer from a clean checkout of the tag:
+#   cargo fetch --locked && sh release/notices.sh TARGET
+#   RELEASE_COMMIT=<40-hex commit> dist build --artifacts=local --target TARGET
+# build.rs names the release's commit from RELEASE_COMMIT. The archives land in target/distrib/, each with its .sha256.
+[dist]
+# The preferred dist version to use (Cargo.toml SemVer syntax)
+cargo-dist-version = "0.34.0"
+# The one-line installer. Its own folder, so it never writes over another program called trillion.
+installers = ["shell"]
+install-path = "~/.trillion/bin"
+hosting = "github"
+# GitHub offers the source by itself
+source-tarball = false
+# Target platforms to build apps for (Rust target-triple syntax)
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+# Made by release/notices.sh just before each target is built
+include = ["NOTICE", "THIRD-PARTY-NOTICES.txt", "COPYRIGHT-library.html"]

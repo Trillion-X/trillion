@@ -1,0 +1,19 @@
+[package]
+workspace = "../.."
+name = "computer-sandbox-sbpl"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "The macOS platform binding of the computer under the engine: its catalogue of what a contained tool may reach, rendered into an SBPL profile and started under sandbox-exec."
+
+[dependencies]
+computer-binding = { path = "../computer-binding" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+libc = "0.2"
+# The identity a sender of Apple events is kept by (src/apple_events.rs): BLAKE3.
+blake3 = "1"
+
+[dev-dependencies]
+tempfile = "3"

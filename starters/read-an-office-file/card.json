@@ -1,0 +1,20 @@
+{
+  "id": "read-an-office-file",
+  "label": "Reads an Excel, Word or PowerPoint file",
+  "job": "Read a spreadsheet, a Word document or slides as plain data, without Excel, Word or PowerPoint",
+  "description": "A workbook gives its sheets with every cell and the formula typed in it, a document its paragraphs and tables, slides their text in the order of the deck.",
+  "takes": "file",
+  "takes_what": "an xlsx, docx or pptx file",
+  "program": "python3",
+  "least": "3.8",
+  "args": [
+    "-I",
+    "-S",
+    "-X",
+    "utf8",
+    "office-files/do-work/decode-office-open-xml.py",
+    "{file}",
+    "--formulas"
+  ],
+  "example": "example/budget.xlsx"
+}

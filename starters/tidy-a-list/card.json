@@ -1,0 +1,15 @@
+{
+  "id": "tidy-a-list",
+  "label": "Sorts a list and takes out repeats",
+  "job": "Tidy a guest list, a list of emails or any list with one thing on each line: take out repeats and empty lines, and sort it",
+  "description": "Two lines count as the same when they differ only in capitals or spaces. The first one is kept. The tidy list is the answer, so it can go straight into a new file. Your own file is not changed.",
+  "takes": "file",
+  "takes_what": "a text file with one thing on each line",
+  "program": "awk",
+  "args": [
+    "-f",
+    "do-work/tidy.awk",
+    "{file}"
+  ],
+  "example": "example/guest-list.txt"
+}

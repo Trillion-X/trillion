@@ -1,0 +1,54 @@
+[package]
+workspace = "../.."
+build = "../../build.rs"
+name = "trillion-runtime"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "trillion"
+
+[features]
+default = []
+# Generic error adapters used by callers that compose HTTP and cryptographic operations.
+extended-errors = ["dep:tokio", "dep:axum", "dep:ring", "dep:url", "dep:chrono", "dep:regex", "dep:httparse", "dep:chacha20poly1305"]
+# Cross-crate tests can choose a platform binding without changing production composition.
+test-support = ["dep:computer-sandbox-sbpl", "dep:computer-sandbox-landlock"]
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = { version = "=1.0.149", features = ["raw_value", "float_roundtrip"] }
+base64 = "=0.22.1"
+blake3 = "=1.8.5"
+computer-binding = { path = "../computer-binding" }
+zeroize = "=1.8.2"
+hmac = "=0.12.1"
+sha2 = "=0.10.9"
+subtle = "=2.6.1"
+libc = "=0.2.178"
+tokio = { version = "=1.48.0", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync", "io-util"], optional = true }
+axum = { version = "=0.8.9", optional = true }
+ring = { version = "=0.17.14", optional = true }
+url = { version = "=2.5.8", optional = true }
+chrono = { version = "=0.4.42", default-features = false, features = ["std", "clock"], optional = true }
+regex = { version = "=1.13.1", optional = true }
+httparse = { version = "=1.10.1", optional = true }
+chacha20poly1305 = { version = "=0.10.1", optional = true }
+computer-sandbox-sbpl = { path = "../computer-sandbox-sbpl", optional = true }
+computer-sandbox-landlock = { path = "../computer-sandbox-landlock", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+notify = "=9.0.0"
+
+[dev-dependencies]
+tempfile = "=3.24.0"
+computer-sandbox-sbpl = { path = "../computer-sandbox-sbpl" }
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+computer-sandbox-landlock = { path = "../computer-sandbox-landlock" }
+
+[build-dependencies]
+serde_json = "=1.0.149"
+regex = "=1.13.1"
+blake3 = "=1.8.5"

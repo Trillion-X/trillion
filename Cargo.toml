@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["crates/trillion-runtime", "crates/computer-binding", "crates/computer-sandbox-sbpl", "crates/computer-sandbox-landlock", "hosts/trillion"]
+# Any other crate under crates/ belongs to a workspace of its own.
+exclude = ["crates"]
+
+[profile.dev]
+debug = 0
+
+# Initial verification reads every original byte. Keep the same BLAKE3 proof
+# while compiling this dependency with its intended optimized implementation.
+[profile.dev.package.blake3]
+opt-level = 3
+
+[profile.test.package.blake3]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
+

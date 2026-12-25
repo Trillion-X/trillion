@@ -1,0 +1,15 @@
+{
+  "id": "check-before-you-share",
+  "label": "Finds private details in a text",
+  "job": "Check a text before you send it to a person or an AI: emails, card numbers, bank accounts, phone numbers, passwords and keys",
+  "description": "Reads a text file and lists the lines that hold something private, each shown only in part. Card numbers and bank accounts are checked by their own check digits. It knows common shapes only and can miss some.",
+  "takes": "file",
+  "takes_what": "a text file",
+  "program": "awk",
+  "args": [
+    "-f",
+    "do-work/find-private-details.awk",
+    "{file}"
+  ],
+  "example": "example/note-to-a-helper.txt"
+}

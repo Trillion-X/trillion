@@ -1,0 +1,297 @@
+{
+  "about": "Every target the program is built for, as DATA. For each: what must build (`check`: each row is one `cargo check --locked --target` of the named packages in the named manifest) and the capabilities it reports (`capabilities`: per capability the implementation it compiles, or null for absent). build.rs turns a target's `capabilities` into one cfg per capability, the only place that decides (crates/trillion-runtime/src/tool_runs/os.rs); a target not listed here builds with every capability absent. `tool_sandbox` names a platform binding, a crate Cargo.toml links only for the targets that name it and hosts/trillion/src/main.rs registers; `computer_capabilities` lists the computer capability ids that binding reports on that target.",
+  "check_rows": "expect `builds`: the check must pass. expect `blocked`: the check must fail, its error count may not grow past `most_errors`, and `blocked_by` holds its first error lines as measured; when it starts to build, the row must be changed to `builds`, so the list only moves forward.",
+  "capabilities": {
+    "tool_processes": "start and own a tool process as a group: pipes, deadline, cleanup (posix)",
+    "tool_sandbox": "start a tool process inside a boundary that starts from nothing, and report the computer capabilities a tool may be granted inside it: a platform binding crate (sbpl: crates/computer-sandbox-sbpl, sandbox-exec, which also names the app a privacy permission is asked for; landlock: crates/computer-sandbox-landlock, a container run's network contained by seccomp and Landlock's TCP rules and its reads by Landlock's file rules, no computer capability)",
+    "process_table": "observe when a process started and whether a process group has members (proc-pidinfo, procfs)",
+    "folder_watch": "be told what changed in a set of folders without looking at each file again, every change made before the question answered at once (inotify: inotify(7) read without waiting; notify: the notify crate over FSEvents, each look first waits for the computer to tell of a file it makes itself in a private folder, so every change made before it is told)",
+    "process_exit": "an open file the computer makes readable when a child process ends, waited on with poll(2) beside its output pipes instead of looking at the process on a tick (pidfd: pidfd_open(2), Linux 5.3 and later; kqueue: a kqueue holding EVFILT_PROC NOTE_EXIT)",
+    "file_clone": "make a file or folder share another's blocks (clonefile; ficlone: a file only, ioctl FICLONE on a filesystem that shares blocks, every other volume copies)",
+    "owner_files": "files only their owner may read or change, and a file's owner, mode, identity and times; reading at an offset, file locks, free space, links and the home folder (posix)",
+    "listener_revoke": "revoke an owned listening socket so no inherited copy keeps accepting (disconnectx, shutdown)",
+    "parent_pipes": "the private pipes a parent process speaks to the engine through, its standard input and output (posix)",
+    "pipe_signal": "keep a write into a pipe whose reader is gone from ending the process (nosigpipe: per pipe; thread-mask: the writing thread blocks the signal)",
+    "stop_signal": "ask that a stop sent to this process (an interrupt, a termination) set a flag (posix: SIGTERM, SIGINT)",
+    "peer_code": "check that the program on the other end of a local socket is signed to a code requirement the computer's config names (code-signature: the peer's audit token checked by the system's code-signing services)"
+  },
+  "toolchain": "A check of another target needs that target's Rust standard library (`rustup target add <target>`) and a C and C++ compiler for it, named the way cc-rs reads them (CC_<target>, CXX_<target>, AR_<target>, with '-' as '_'). docs/build-targets.md names one way to provide the compilers on any computer.",
+  "targets": [
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": "posix",
+        "tool_sandbox": "landlock",
+        "process_table": "procfs",
+        "process_exit": "pidfd",
+        "folder_watch": "inotify",
+        "file_clone": "ficlone",
+        "owner_files": "posix",
+        "listener_revoke": "shutdown",
+        "parent_pipes": "posix",
+        "pipe_signal": "thread-mask",
+        "stop_signal": "posix",
+        "peer_code": null
+      },
+      "computer_capabilities": []
+    },
+    {
+      "target": "aarch64-unknown-linux-gnu",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": "posix",
+        "tool_sandbox": "landlock",
+        "process_table": "procfs",
+        "process_exit": "pidfd",
+        "folder_watch": "inotify",
+        "file_clone": "ficlone",
+        "owner_files": "posix",
+        "listener_revoke": "shutdown",
+        "parent_pipes": "posix",
+        "pipe_signal": "thread-mask",
+        "stop_signal": "posix",
+        "peer_code": null
+      },
+      "computer_capabilities": []
+    },
+    {
+      "target": "x86_64-unknown-linux-musl",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": "posix",
+        "tool_sandbox": "landlock",
+        "process_table": "procfs",
+        "process_exit": "pidfd",
+        "folder_watch": "inotify",
+        "file_clone": "ficlone",
+        "owner_files": "posix",
+        "listener_revoke": "shutdown",
+        "parent_pipes": "posix",
+        "pipe_signal": "thread-mask",
+        "stop_signal": "posix",
+        "peer_code": null
+      },
+      "computer_capabilities": []
+    },
+    {
+      "target": "aarch64-unknown-linux-musl",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": "posix",
+        "tool_sandbox": "landlock",
+        "process_table": "procfs",
+        "process_exit": "pidfd",
+        "folder_watch": "inotify",
+        "file_clone": "ficlone",
+        "owner_files": "posix",
+        "listener_revoke": "shutdown",
+        "parent_pipes": "posix",
+        "pipe_signal": "thread-mask",
+        "stop_signal": "posix",
+        "peer_code": null
+      },
+      "computer_capabilities": []
+    },
+    {
+      "target": "aarch64-apple-darwin",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": "posix",
+        "tool_sandbox": "sbpl",
+        "process_table": "proc-pidinfo",
+        "process_exit": "kqueue",
+        "folder_watch": "notify",
+        "file_clone": "clonefile",
+        "owner_files": "posix",
+        "listener_revoke": "disconnectx",
+        "parent_pipes": "posix",
+        "pipe_signal": "nosigpipe",
+        "stop_signal": "posix",
+        "peer_code": "code-signature"
+      },
+      "computer_capabilities": [
+        "use-this-computer-as-you",
+        "read-a-folder",
+        "change-a-folder",
+        "use-git-in-a-folder",
+        "use-git-in-its-own-folders",
+        "know-the-frontmost-app",
+        "use-the-print-system",
+        "see-connected-drives",
+        "read-processes",
+        "start-a-program",
+        "use-the-camera",
+        "use-the-microphone",
+        "read-messages",
+        "run-shortcuts",
+        "automate-an-app",
+        "see-the-screen",
+        "close-apps",
+        "read-managed-preferences",
+        "read-the-screen-text",
+        "drive-the-screen",
+        "type-into-the-front-app",
+        "open-links-in-their-apps",
+        "open-a-local-app",
+        "watch-the-keyboard-and-pointer",
+        "eject-drives",
+        "change-connected-drives",
+        "see-connected-devices",
+        "check-installed-apps",
+        "resolve-current-user"
+      ]
+    },
+    {
+      "target": "x86_64-apple-darwin",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": "posix",
+        "tool_sandbox": "sbpl",
+        "process_table": "proc-pidinfo",
+        "process_exit": "kqueue",
+        "folder_watch": "notify",
+        "file_clone": "clonefile",
+        "owner_files": "posix",
+        "listener_revoke": "disconnectx",
+        "parent_pipes": "posix",
+        "pipe_signal": "nosigpipe",
+        "stop_signal": "posix",
+        "peer_code": "code-signature"
+      },
+      "computer_capabilities": [
+        "use-this-computer-as-you",
+        "read-a-folder",
+        "change-a-folder",
+        "use-git-in-a-folder",
+        "use-git-in-its-own-folders",
+        "know-the-frontmost-app",
+        "use-the-print-system",
+        "see-connected-drives",
+        "read-processes",
+        "start-a-program",
+        "use-the-camera",
+        "use-the-microphone",
+        "read-messages",
+        "run-shortcuts",
+        "automate-an-app",
+        "see-the-screen",
+        "close-apps",
+        "read-managed-preferences",
+        "read-the-screen-text",
+        "drive-the-screen",
+        "type-into-the-front-app",
+        "open-links-in-their-apps",
+        "open-a-local-app",
+        "watch-the-keyboard-and-pointer",
+        "eject-drives",
+        "change-connected-drives",
+        "see-connected-devices",
+        "check-installed-apps",
+        "resolve-current-user"
+      ]
+    },
+    {
+      "target": "x86_64-pc-windows-gnu",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "trillion"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": null,
+        "tool_sandbox": null,
+        "process_table": null,
+        "process_exit": null,
+        "folder_watch": null,
+        "file_clone": null,
+        "owner_files": null,
+        "listener_revoke": null,
+        "parent_pipes": null,
+        "pipe_signal": null,
+        "stop_signal": null,
+        "peer_code": null
+      },
+      "computer_capabilities": []
+    },
+    {
+      "target": "wasm32-wasip2",
+      "check": [
+        {
+          "manifest": "Cargo.toml",
+          "packages": [
+            "computer-binding"
+          ],
+          "expect": "builds"
+        }
+      ],
+      "capabilities": {
+        "tool_processes": null,
+        "tool_sandbox": null,
+        "process_table": null,
+        "process_exit": null,
+        "folder_watch": null,
+        "file_clone": null,
+        "owner_files": null,
+        "listener_revoke": null,
+        "parent_pipes": null,
+        "pipe_signal": null,
+        "stop_signal": null,
+        "peer_code": null
+      },
+      "computer_capabilities": []
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+[package]
+workspace = "../.."
+build = "../../build.rs"
+name = "trillion"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Finds and runs small tools on your own computer, each allowed only what it needs"
+repository = "https://github.com/Trillion-X/trillion"
+
+# Never sent to crates.io, but released as a ready-made program
+[package.metadata.dist]
+dist = true
+
+[dependencies]
+trillion = { package = "trillion-runtime", path = "../../crates/trillion-runtime" }
+serde_json = "=1.0.149"
+base64 = "=0.22.1"
+
+[target.x86_64-unknown-linux-gnu.dependencies]
+computer-sandbox-landlock = { path = "../../crates/computer-sandbox-landlock" }
+
+[target.aarch64-unknown-linux-gnu.dependencies]
+computer-sandbox-landlock = { path = "../../crates/computer-sandbox-landlock" }
+
+[target.x86_64-unknown-linux-musl.dependencies]
+computer-sandbox-landlock = { path = "../../crates/computer-sandbox-landlock" }
+
+[target.aarch64-unknown-linux-musl.dependencies]
+computer-sandbox-landlock = { path = "../../crates/computer-sandbox-landlock" }
+
+[target.aarch64-apple-darwin.dependencies]
+computer-sandbox-sbpl = { path = "../../crates/computer-sandbox-sbpl" }
+
+[target.x86_64-apple-darwin.dependencies]
+computer-sandbox-sbpl = { path = "../../crates/computer-sandbox-sbpl" }
+
+[dev-dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+regex = "=1.13.1"
+tempfile = "=3.24.0"
+
+[build-dependencies]
+serde_json = "=1.0.149"
+regex = "=1.13.1"
+blake3 = "1"

@@ -1,0 +1,15 @@
+{
+  "_what": "How a search ranks tools: BM25 over four fields, each with its weight. The caller supplies the tools and decides how many it shows.",
+  "weights": {
+    "key": 3.0,
+    "label": 3.0,
+    "job": 2.0,
+    "description": 1.0
+  },
+  "k1": 1.2,
+  "b": 0.75,
+  "prefix_chars": 4,
+  "ending_chars": 3,
+  "none_found": "No registered tool matches these words.",
+  "methods": {}
+}

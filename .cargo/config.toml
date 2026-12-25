@@ -1,0 +1,5 @@
+[build]
+# Incremental folders are most of a build folder's bytes. A compiler wrapper belongs in your own ~/.cargo/config.toml.
+incremental = false
+jobs = 2
+
