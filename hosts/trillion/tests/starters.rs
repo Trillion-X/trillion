@@ -69,7 +69,7 @@ fn a_table_is_added_up_in_plain_words() {
     assert_eq!(said, "\
 shop-sales.csv: 10 rows.
 Sum of \"Amount\": 2,140.15
-In: 2,198.15. Out: -58.00.
+Plus: 2,198.15. Minus: -58.00.
 Largest: 1,137.40 (2026-03-12, Harbour Café)
 
 By month:
@@ -122,6 +122,33 @@ fn a_table_of_another_country_or_shape_is_read_rightly_or_said_to_be_unsure() {
 }
 
 #[test]
+fn a_bank_statement_counts_what_went_out_however_the_bank_writes_it() {
+    let two = added_up("Date,Description,Debit,Credit,Balance\n2026-12-02,Corner Bakery,7.10,,92.90\n2026-12-11,Climbing gym,38.00,0.00,54.90\n2026-12-15,Salary,,2900.00,2954.90\n");
+    assert!(two.contains("Sum of \"Credit\" less \"Debit\": 2,854.90") && two.contains("In: 2,900.00. Out: -45.10."), "{two}");
+    assert!(two.contains("-38.00  Climbing gym") && !two.contains("can be read"), "{two}");
+    let only_out = added_up("Datum;Empf\u{e4}nger;Soll;Haben\n03.11.2026;Miete;1.200,00;\n02.12.2026;Caf\u{e9};7,10;\n");
+    assert!(only_out.contains("less \"Soll\": -1,207.10") && only_out.contains("-1,200.00  2026-11") && only_out.contains("-7.10  2026-12"), "{only_out}");
+    let minus_already = added_up("Date,Payee,Paid out,Paid in\n2026-12-02,A,-5.00,\n2026-12-03,B,,8.00\n");
+    assert!(minus_already.contains(": 3.00"), "{minus_already}");
+    let kinds = added_up("Date,Payee,Type,Amount\n2026-12-02,A,Debit,5.00\n2026-12-03,B,Credit,8.00\n");
+    assert!(kinds.contains("Sum of \"Amount\", less where \"Type\" says Debit: 3.00"), "{kinds}");
+    let french = added_up("Date;Libell\u{e9};D\u{e9}bit euros;Cr\u{e9}dit euros\n03/11/2026;Boulangerie;6,40;\n15/12/2026;Salaire;;2\u{a0}900,00\n");
+    assert!(french.contains("Out: -6.40.") && french.contains("-6.40  Boulangerie"), "{french}");
+    let both_filled = added_up("Name,Debit,Credit\nA,5,8\nB,6,9\n");
+    assert!(!both_filled.contains("less"), "two amounts in one row aren't two sides of one: {both_filled}");
+}
+
+#[test]
+fn dates_are_read_the_way_people_write_them_and_never_guessed() {
+    let months = |table: &str| added_up(table).contains("2026-11");
+    assert!(months("Date,Payee,Amount\n03.11.2026,A,5\n04.11.2026,B,6\n"), "with dots the day comes first");
+    assert!(months("Date,Payee,Amount\n03.11.26,A,5\n04.11.26,B,6\n") && months("Date,Payee,Amount\n11/03/26,A,5\n11/23/26,B,6\n"));
+    assert!(months("Date,Payee,Amount\n20261103,A,5\n20261104,B,6\n"));
+    let unsure = added_up("Date,Payee,Amount\n26/03/04,A,5\n26/03/05,B,6\n");
+    assert!(unsure.contains("day first or month first") && !unsure.contains("By month"), "{unsure}");
+}
+
+#[test]
 fn private_details_are_found_and_shown_only_in_part() {
     let said = example("check-before-you-share", &read("note-to-a-helper.txt")).unwrap();
     assert!(said.starts_with("6 things to look at in 9 lines:"), "{said}");
@@ -146,4 +173,20 @@ fn an_office_file_is_read() {
     let book: Value = serde_json::from_str(&said).unwrap();
     assert_eq!(book["sheets"][1]["name"], "Spring");
     assert_eq!(book["sheets"][1]["rows"][1]["cells"]["C"]["value"], 412.5);
+}
+
+#[test]
+fn lines_above_the_table_are_not_part_of_it() {
+    let totals_first = added_up("Description,,Summary Amt.\nBeginning balance,,\"100.00\"\nTotal credits,,\"2900.00\"\n\nDate,Description,Amount,Running Bal.\n11/03/2026,BAKERY,\"-6.40\",\"93.60\"\n11/23/2026,GYM,\"-38.00\",\"55.60\"\n12/15/2026,SALARY,\"2,900.00\",\"2,955.60\"\n");
+    assert!(totals_first.contains("3 rows.") && totals_first.contains("Sum of \"Amount\": 2,855.60") && totals_first.contains("more than one table"), "{totals_first}");
+    let account_first = added_up("\"Girokonto\";\"DE00\"\n\"\"\n\"Kontostand vom 24.12.2026:\";\"1.234,56 \u{20ac}\"\n\"\"\n\"Buchungsdatum\";\"Zahlungsempf\u{e4}nger*in\";\"Betrag (\u{20ac})\"\n\"03.11.26\";\"B\u{e4}ckerei\";\"-6,40\"\n\"15.12.26\";\"Ich\";\"2.900\"\n");
+    assert!(account_first.contains("2 rows.") && account_first.contains(": 2,893.60") && account_first.contains("-6.40  2026-11") && !account_first.contains("more than one"), "{account_first}");
+    let empty_line_inside = added_up("Name,Amount\nA,5\n\nB,6\n");
+    assert!(empty_line_inside.contains("2 rows.") && empty_line_inside.contains("11.00"), "{empty_line_inside}");
+}
+
+#[test]
+fn payments_are_told_by_who_got_them_not_by_the_persons_own_account() {
+    let own_account = added_up("Type,Product,Date,Description,Amount\nCARD,Current,2026-11-03,Bakery,-6.40\nCARD,Current,2026-11-04,Bakery,-7.10\nTOPUP,Current,2026-12-03,Top-up,50.00\n");
+    assert!(own_account.contains("By description") && own_account.contains("-13.50  Bakery"), "{own_account}");
 }

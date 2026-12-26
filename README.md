@@ -3,8 +3,8 @@
 Trillion checks a text for emails, phone numbers, card numbers and passwords before you paste it into an AI or send it to somebody. It names the
 lines to look at again.
 
-The check runs on your own computer, with no account. It can open the one file you give it, and your operating system refuses it your other files and
-the internet.
+The check runs on your own computer, with no account. It sees only the file you give it. Your operating system keeps it away from your other files
+and from the internet.
 
 Three more tools come with it, and each is held back the same way. One adds up the table you export from your bank. You can add your own.
 
@@ -46,7 +46,8 @@ trillion run check-before-you-share ~/Downloads/email.txt
 
 It knows the common shapes of private details and can miss some, so still read the text yourself. It doesn't look for names or street addresses.
 
-Most banks and shops let you download your payments as a CSV file. This adds one up by month and by customer:
+Most banks let you download your payments as a CSV file. This tool adds up what came in and what went out, month by month, and shows where most
+of it went:
 
 ```sh
 trillion run add-up-a-table ~/Downloads/statement.csv
