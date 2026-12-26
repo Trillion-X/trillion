@@ -195,6 +195,9 @@ pub trait FolderWatch {
     fn add(_: &mut Self::Watched, _folder: &Path) -> bool {
         false
     }
+    /// Watch no folder but these from now on: every other folder added is given back to the computer, by the next look at
+    /// the latest. A watch can hold a folder open, and a folder held open is one no clean-up may take away.
+    fn keep_only(_: &mut Self::Watched, _: &BTreeSet<PathBuf>) {}
     /// Whether all of these folders still have registered watches after a look. Adding a watch and reading its queue
     /// can encounter a deletion that ends the registration before a reader can use it as a mark.
     fn covers(_: &Self::Watched, _: &BTreeSet<PathBuf>) -> bool {

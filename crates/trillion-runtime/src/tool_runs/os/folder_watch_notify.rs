@@ -19,6 +19,10 @@
 //   every remaining root would rebuild the stream for each refusal. Readers without a watch use their stamps.
 // - A removed or moved root is taken out of the stream on its next batch. FSEvents keeps several directory descriptors
 //   for each registered root, even when it no longer exists. Any replacement at the same path gets a fresh watch.
+// - A folder nobody reads any more is taken out of the stream too (`keep_only`), on its next batch. Until Dec 25 2026 only
+//   a folder that ended was: an engine that had moved through 152 installed tool copies held 1,390 folders open, and the
+//   clean-up, which rightly leaves an open folder alone, could take none of the copies away (72 GB). One that went away
+//   while it is still kept stays registered until its end is told.
 // - A path replaced with a link can make notify unregister its target instead. Check the native registrations after
 //   retirement, and reopen the intended roots with a loss report if the native paths differ.
 // - FSEvents may replay the creation and extended metadata of an already registered root. Those exact-root events
@@ -210,7 +214,8 @@ impl Watched {
         if retiring {
             self.limited = false;
         }
-        let batch = std::mem::take(&mut self.retired).into_iter().map(PathOp::unwatch)
+        // The deepest first: a folder above others, taken out while they are in, makes each of them a root for a moment.
+        let batch = std::mem::take(&mut self.retired).into_iter().rev().map(PathOp::unwatch)
             .chain(std::mem::take(&mut self.pending).into_iter().map(PathOp::watch_recursive))
             .collect();
         let changed = self.update(batch)?;
@@ -231,6 +236,11 @@ impl Watched {
     }
 
     fn reopen_stream(&mut self) {
+        // The old stream ends first: the roots of every stream of this process count against one limit, and at it the new
+        // stream would be refused for as long as the old one lives.
+        if let Ok(idle) = notify::recommended_watcher(|_: notify::Result<Event>| {}) {
+            self.watcher = idle;
+        }
         let Some(stream) = open_stream(&self.barrier, &self.folders) else { return };
         (self.watcher, self.told) = stream;
         self.retired.clear();
@@ -335,6 +345,36 @@ impl FolderWatch for This {
             watched.pending.insert(followed);
         }
         true
+    }
+
+    fn keep_only(watched: &mut Watched, folders: &BTreeSet<PathBuf>) {
+        // Each kept folder as the computer names it now, with the spelling that is kept: that one is told from here on.
+        let followed: HashMap<_, _> = folders.iter().filter_map(|folder| Some((fs::canonicalize(folder).ok()?, folder))).collect();
+        let (pending, retired) = (&mut watched.pending, &mut watched.retired);
+        let (mut given_back, mut away, mut led_elsewhere) = (BTreeSet::new(), Vec::new(), false);
+        held(&watched.folders).retain(|folder, root| {
+            if let Some(given) = followed.get(folder) {
+                root.given = (*given).clone();
+            } else {
+                // Kept by its spelling only: it went away, or that spelling is a link that leads elsewhere now. The first stays
+                // until its end is told; the second goes, and what was read through the link has to be looked at again.
+                let spelled = folders.contains(&root.given);
+                if !spelled || fs::canonicalize(&root.given).is_ok() {
+                    led_elsewhere |= spelled;
+                    pending.remove(folder);
+                    retired.insert(folder.clone());
+                    given_back.insert(folder.clone());
+                    return false;
+                }
+            }
+            if FolderFacts::read(folder).is_none_or(|current| current.identity != root.facts.identity) {
+                away.push(folder.clone());
+            }
+            true
+        });
+        // A kept folder is not where it was, and a folder above it is given back here: its end may be queued under that one
+        // and would then not be told. Open the stream again, which tells that changes may have been lost.
+        watched.reopen |= led_elsewhere || away.iter().any(|kept| kept.ancestors().any(|above| given_back.contains(above)));
     }
 
     fn covers(watched: &Watched, folders: &BTreeSet<PathBuf>) -> bool {
@@ -619,15 +659,115 @@ mod tests {
         assert!(folded <= one_root, "100 folders under one watched folder hold {folded} open files; that root alone holds {one_root}");
     }
 
+    /// The child side of `a_folder_given_back_is_let_go`, run alone in its own process; outside it, it does nothing.
+    #[test]
+    fn a_folder_given_back_is_let_go_in_this_process() {
+        if std::env::var_os(OPEN_FILES_CHILD).is_none() {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let install = |at: usize| {
+            let tools = root.path().join("installed").join(format!("copy-{at}")).join("tools");
+            fs::create_dir_all(tools.join("one")).unwrap();
+            tools
+        };
+        let in_use = install(0);
+        let mut watched = watch(&in_use.join("one"));
+        let mut open = Vec::new();
+        let mut current = in_use.clone();
+        for at in 1..=20 {
+            current = install(at);
+            <This as FolderWatch>::keep_only(&mut watched, &BTreeSet::from([in_use.join("one"), current.clone()]));
+            assert!(<This as FolderWatch>::add(&mut watched, &current));
+            <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+            open.push(open_files());
+        }
+        println!("open files after each of 20 installs: {open:?}");
+        assert!(open.iter().all(|now| *now <= open[0]), "an install left folders open: {open:?}");
+        // The current copy and the one in use are still told; one given back is not.
+        for folder in [&current, &in_use.join("one")] {
+            fs::write(folder.join("changed"), b"new").unwrap();
+        }
+        fs::write(root.path().join("installed/copy-7/tools/changed"), b"new").unwrap();
+        let told = <This as FolderWatch>::changes(&mut watched).unwrap();
+        assert!(told.contains(&current.join("changed")) && told.contains(&in_use.join("one/changed")), "{told:?}");
+        assert!(!told.iter().any(|path| path.to_string_lossy().contains("copy-7")), "{told:?}");
+        // The folder above one still kept is given back: the one inside it is told as before.
+        assert!(<This as FolderWatch>::add(&mut watched, &in_use));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        <This as FolderWatch>::keep_only(&mut watched, &BTreeSet::from([in_use.join("one")]));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        fs::write(in_use.join("one/again"), b"new").unwrap();
+        assert!(<This as FolderWatch>::changes(&mut watched).unwrap().contains(&in_use.join("one/again")));
+        // Named by a link too, and the link's reader ends: the first reader's spelling is told again.
+        let link = root.path().join("link");
+        std::os::unix::fs::symlink(&current, &link).unwrap();
+        assert!(<This as FolderWatch>::add(&mut watched, &current) && <This as FolderWatch>::add(&mut watched, &link));
+        <This as FolderWatch>::keep_only(&mut watched, &BTreeSet::from([in_use.join("one"), current.clone()]));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        fs::write(current.join("by-name"), b"new").unwrap();
+        assert!(<This as FolderWatch>::changes(&mut watched).unwrap().contains(&current.join("by-name")));
+        // The folder above one still kept is moved away and given back before the next look: never "nothing changed".
+        assert!(<This as FolderWatch>::add(&mut watched, &in_use));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        fs::rename(&in_use, root.path().join("elsewhere")).unwrap();
+        <This as FolderWatch>::keep_only(&mut watched, &BTreeSet::from([in_use.join("one"), current.clone()]));
+        assert!(<This as FolderWatch>::changes(&mut watched).is_none_or(|told| told.contains(&in_use.join("one"))));
+        fs::rename(root.path().join("elsewhere"), &in_use).unwrap();
+        assert!(<This as FolderWatch>::add(&mut watched, &in_use.join("one")));
+        <This as FolderWatch>::changes(&mut watched);
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        // One that went away while it is kept is still told, although its path can no longer be followed.
+        fs::remove_dir_all(in_use.join("one")).unwrap();
+        <This as FolderWatch>::keep_only(&mut watched, &BTreeSet::from([in_use.join("one")]));
+        assert!(<This as FolderWatch>::changes(&mut watched).is_none_or(|told| told.contains(&in_use.join("one"))));
+        // Given back and added again before the next look: watched.
+        <This as FolderWatch>::changes(&mut watched);
+        assert!(<This as FolderWatch>::add(&mut watched, &current));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        <This as FolderWatch>::keep_only(&mut watched, &BTreeSet::new());
+        assert!(<This as FolderWatch>::add(&mut watched, &current));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        assert!(<This as FolderWatch>::covers(&watched, &BTreeSet::from([current.clone()])));
+        fs::write(current.join("later"), b"new").unwrap();
+        assert!(<This as FolderWatch>::changes(&mut watched).unwrap().contains(&current.join("later")));
+        // A link that leads elsewhere now lets go of the folder it led to, and the new one is watched once it is added.
+        assert!(<This as FolderWatch>::add(&mut watched, &link));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        let other = install(21);
+        fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(&other, &link).unwrap();
+        let kept = BTreeSet::from([link.clone()]);
+        <This as FolderWatch>::keep_only(&mut watched, &kept);
+        assert!(<This as FolderWatch>::changes(&mut watched).is_none(), "what was read through the link is looked at again");
+        assert!(<This as FolderWatch>::add(&mut watched, &link));
+        <This as FolderWatch>::changes(&mut watched).expect("nothing lost");
+        assert!(<This as FolderWatch>::covers(&watched, &kept));
+        let roots: Vec<_> = held(&watched.folders).keys().cloned().collect();
+        assert_eq!(roots, [fs::canonicalize(&other).unwrap()]);
+        fs::write(other.join("new"), b"new").unwrap();
+        assert!(<This as FolderWatch>::changes(&mut watched).unwrap().contains(&link.join("new")));
+    }
+
+    /// Twenty installs of the tools, each watched in its turn: only the current copy and the one in use stay open.
+    #[test]
+    fn a_folder_given_back_is_let_go() {
+        alone("a_folder_given_back_is_let_go_in_this_process");
+    }
+
     /// Watching a thousand folders under one folder, a look at a time, as the catalog does for a folder of tools, holds
     /// no more open files than watching the one: FSEvents keeps a folder open for every folder above each root it is
     /// given, so the folders under a watched folder are never their own roots (measured on a Mac
     /// before this: about ten open folders for each folder watched).
     #[test]
     fn watching_more_folders_holds_no_more_open_files() {
+        alone("watching_more_folders_holds_no_more_open_files_in_this_process");
+    }
+
+    /// The test `name` of this module, run alone in a process of its own.
+    fn alone(name: &str) {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "tool_runs::os::folder_watch::tests::watching_more_folders_holds_no_more_open_files_in_this_process",
-                "--test-threads=1", "--nocapture"])
+            .args(["--exact", &format!("tool_runs::os::folder_watch::tests::{name}"), "--test-threads=1", "--nocapture"])
             .env(OPEN_FILES_CHILD, "1")
             .output()
             .unwrap();
@@ -635,6 +775,6 @@ mod tests {
         assert!(output.status.success() && said.contains("1 passed"), "the child process: {said}");
     }
 
-    /// Set in the child process `watching_more_folders_holds_no_more_open_files` starts.
+    /// Set in the child process `alone` starts.
     const OPEN_FILES_CHILD: &str = "TRILLION_FOLDER_WATCH_OPEN_FILES_CHILD";
 }
